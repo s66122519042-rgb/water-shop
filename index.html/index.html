@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บัตรสะสมแต้มร้านน้ำ</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', -apple-system, sans-serif; }
+    body { margin: 0; background: #fff7ed; color: #431407; display: flex; justify-content: center; padding: 20px; }
+    .card { background: #fff; width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; box-shadow: 0 10px 25px rgba(234,88,12,0.12); text-align: center; }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #ea580c; }
+    .sub { color: #78716c; font-size: 14px; margin-bottom: 20px; }
+    input { width: 100%; padding: 12px 14px; border: 2px solid #fed7aa; border-radius: 12px; font-size: 16px; outline: none; margin-bottom: 12px; text-align: center; }
+    input:focus { border-color: #ea580c; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; background: #ea580c; color: #fff; }
+    button:active { transform: scale(0.98); }
+    .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; }
+    .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed #fdba74; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fdba74; font-size: 14px; }
+    .stamp.active { background: #ea580c; border-style: solid; border-color: #ea580c; color: #fff; font-size: 20px; }
+    .badge { background: #dcfce7; color: #166534; padding: 8px; border-radius: 10px; font-weight: bold; margin-bottom: 12px; display: none; }
+    .admin-toggle { margin-top: 24px; font-size: 13px; color: #a8a29e; cursor: pointer; text-decoration: underline; }
+    .admin-box { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #f5f5f4; text-align: left; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .btn-green { background: #16a34a; }
+    .btn-red { background: #dc2626; }
+    .msg { font-size: 14px; margin-top: 10px; color: #ea580c; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🧋 บัตรสะสมแต้มร้านน้ำ</h1>
+    <div class="sub">สะสมครบ 10 แก้ว รับฟรี 1 แก้วทันที!</div>
+
+    <input type="tel" id="phone" placeholder="กรอกเบอร์โทรศัพท์ (เช่น 0812345678)" maxlength="10">
+    <button onclick="checkPoints()">ดูแต้มสะสมของฉัน</button>
+
+    <div id="result" style="display:none; margin-top:20px;">
+      <div>เบอร์: <strong id="showPhone"></strong> | มี <strong id="showPoints">0</strong> / 10 แต้ม</div>
+      <div class="stamps" id="stampsGrid"></div>
+      <div class="badge" id="freeBadge">🎉 ครบ 10 แต้มแล้ว! ยื่นหน้านี้เพื่อแลกน้ำฟรีได้เลย</div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <!-- ส่วนของเจ้าของร้าน -->
+    <div class="admin-toggle" onclick="toggleAdmin()">สำหรับเจ้าของร้าน (จัดการแต้ม)</div>
+    <div class="admin-box" id="adminBox">
+      <input type="password" id="adminPin" placeholder="ใส่รหัส PIN ร้าน (ค่าเริ่มต้น 1234)">
+      <div class="btn-row">
+        <button class="btn-green" onclick="updatePoints(1)">+1 แต้ม</button>
+        <button class="btn-green" onclick="updatePoints(2)">+2 แต้ม</button>
+      </div>
+      <button class="btn-red" onclick="updatePoints(-10)">แลกน้ำฟรี (-10 แต้ม)</button>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ นำลิงก์ Web App URL จาก Google Apps Script มาวางแทนที่ตรงนี้
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzpzZYw_-gvXrzchtRnBaT6GNP9xp-5wF6YZfpKRVy04X7q6EQjzTz325Xcqu8N0x_LPw/exec';
+
+    function renderStamps(points) {
+      const grid = document.getElementById('stampsGrid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= 10; i++) {
+        const div = document.createElement('div');
+        div.className = 'stamp' + (i <= points ? ' active' : '');
+        div.innerText = i <= points ? '✓' : i;ห
+        grid.appendChild(div);
+      }
+      document.getElementById('freeBadge').style.display = points >= 10 ? 'block' : 'none';
+    }
+
+    async function checkPoints() {ssss
+      const phone = document.getElementById('phone').value.replace(/\D/g, '');
+      if (phone.length < 9) return alert('กรุณากรอกเบอร์โทรให้ถูกต้องครับ');
+      document.getElementById('msg').innerText = 'กำลังโหลดข้อมูล...';
+      try {
+        const res = await fetch(`${API_URL}?action=get&phone=${phone}`);
+        const data = await res.json();
+        document.getElementById('showPhone').innerText = data.phone;
+        document.getElementById('showPoints').innerText = data.points;
+        renderStamps(data.points);
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('msg').innerText = '';
+      } catch (e) {
+        document.getElementById('msg').innerText = 'เชื่อมต่อไม่ได้ กรุณาเช็ก URL ของ Apps Script';
+      }
+    }
+
+    async function updatePoints(delta) {
+      const phone = document.getElementById('phone').value.replace(/\D/g, '');
+      const pin = document.getElementById('adminPin').value;
+      if (phone.length < 9) return alert('กรอกเบอร์ลูกค้าก่อนครับ');
+      if (!pin) return alert('กรุณาใส่รหัส PIN ร้าน');
+      document.getElementById('msg').innerText = 'กำลังอัปเดตแต้ม...';
+      try {
+        const res = await fetch(`${API_URL}?action=update&phone=${phone}&pin=${pin}&delta=${delta}`);
+        const data = await res.json();
+        if (data.status === 'error') {
+          document.getElementById('msg').innerText = data.message;
+        } else {
+          document.getElementById('showPhone').innerText = data.phone;
+          document.getElementById('showPoints').innerText = data.points;
+          renderStamps(data.points);
+          document.getElementById('result').style.display = 'block';
+          document.getElementById('msg').innerText = 'อัปเดตแต้มเรียบร้อยแล้ว ✅';
+        }
+      } catch (e) {
+        document.getElementById('msg').innerText = 'เกิดข้อผิดพลาดในการบันทึก';
+      }
+    }
+
+    function toggleAdmin() {
+      const box = document.getElementById('adminBox');
+      box.style.display = box.style.display === 'block' ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>
